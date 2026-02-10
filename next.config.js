@@ -8,6 +8,21 @@ const nextConfig = {
       }
     ]
   },
+  // Add this headers block
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          {
+            key: 'Strict-Transport-Security',
+            // Forces the browser to expire the HSTS cache immediately
+            value: 'max-age=0; includeSubDomains',
+          },
+        ],
+      },
+    ]
+  },
   rewrites: async () => {
     return {
       beforeFiles: [
