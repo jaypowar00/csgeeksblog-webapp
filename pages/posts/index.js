@@ -76,13 +76,13 @@ function Posts({ p_articles }) {
                                 Filter
                             </span>
                             <div className={`${toggleFilterMenu ? `h-fit` : `${toggledFilterMenuClasses} ${afterHideFilterMenu()}`} px-3 pt-6 pb-20 shadow-2xl ease-linear rounded-md absolute max-[1023px]:-mt-5  bg-gray-700 w-[300px] left-[85px] z-[1] max-sm:translate-x-[-50%] max-sm:left-[50%] ${sidebarMinimize ? `max-sm:w-[93%]` : `max-sm:w-[85%] max-sm:-ml-3`} max-sm:top-16 transition-all duration-100`}>
-                                <label for="property" className="block mb-2 text-base font-medium text-gray-900 dark:text-white">Order</label>
+                                <label htmlFor="property" className="block mb-2 text-base font-medium text-gray-900 dark:text-white">Order</label>
                                 <select value={orderProperty} onChange={e => setOrderProperty(e.target.value)} id="property" className="block w-full px-4 py-3 text-base text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500 cursor-pointer">
                                     <option value="Author">Author</option>
                                     <option value="created">Time</option>
                                     <option value="title">Title</option>
                                 </select>
-                                <label for="method" className="block mb-2 mt-4 text-base font-medium text-gray-900 dark:text-white">By</label>
+                                <label htmlFor="method" className="block mb-2 mt-4 text-base font-medium text-gray-900 dark:text-white">By</label>
                                 <select value={orderMethod} onChange={e => setOrderMethod(e.target.value)} id="method" className="block w-full px-4 py-3 text-base text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500 cursor-pointer">
                                     <option value="desc">{orderProperty === 'created' ? `New - Old` : `Z - A`}</option>
                                     <option value="asc">{orderProperty === 'created' ? `Old - New` : `A - Z`}</option>
