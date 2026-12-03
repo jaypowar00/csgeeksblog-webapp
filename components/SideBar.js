@@ -74,8 +74,8 @@ function SideBar() {
                 <SideBarIcon text='Home' url="/" home={true} icon={<HomeIcon className='sidebar-icon-svg' />} />
                 <SideBarIcon text='Posts' url="/posts" icon={<GridViewOutlinedIcon className='sidebar-icon-svg' />} />
                 <SideBarIcon text='Search' iconRole='searchBar' icon={<SearchOutlinedIcon className='sidebar-icon-svg' />} />
-                <SideBarIcon text='Authors' url="/posts/authors" icon={<StyleOutlinedIcon className='sidebar-icon-svg' />} />
-                <SideBarIcon text='' icon={<AccountBoxOutlinedIcon className='sidebar-icon-svg' />} />
+                <SideBarIcon text='Topics' url="/posts/tags" matchPrefixes={['/posts/tags', '/tag/']} icon={<StyleOutlinedIcon className='sidebar-icon-svg' />} />
+                <SideBarIcon text='Authors' url="/posts/authors" matchPrefixes={['/posts/authors']} icon={<AccountBoxOutlinedIcon className='sidebar-icon-svg' />} />
                 <SideBarIcon text='Share' iconRole="shareModal" icon={<LaunchOutlinedIcon className='sidebar-icon-svg' />} />
                 <SideBarIcon text='Privacy Policy' url="/privacypolicy" icon={<PolicyOutlinedIcon className='sidebar-icon-svg' />} />
                 <SideBarIcon text='About' url="/about" icon={<InfoOutlinedIcon className='sidebar-icon-svg' />} />
@@ -86,13 +86,16 @@ function SideBar() {
     );
 }
 
-function SideBarIcon({ icon, text = 'tooltip', iconRole = "", home = false, url = "#" }) {
-    let { setModalShareOpen, setSearchBarToggle } = useGeekContext()
+function SideBarIcon({ icon, text = 'tooltip', iconRole = "", home = false, url = "#", matchPrefixes = [] }) {
+    let { setModalShareOpen, setSearchBarToggle, userTagsShortcut } = useGeekContext()
     const router = useRouter()
     const highlight = (url) === ((router.asPath.length <= 1) ? '/'
         : (router.asPath.replace('#', '').endsWith('/') ?
             router.asPath.replace('#', '').substring(0, router.asPath.replace('#', '').length - 1)
             : router.asPath.replace('#', '')))
+        // also highlight on sub pages (e.g. /posts/authors/<name>), but not when a pinned tag shortcut is already highlighted
+        || matchPrefixes.some(p => router.asPath.startsWith(p)
+            && !userTagsShortcut.some(t => router.asPath === `/tag/${t}/posts`))
     return (
         <Link href={url !== "#" ? url : router.asPath}>
             <div className={`sidebar-icon group ${highlight ? `bg-green-600 text-white` : ``}`} onClick={() => { (iconRole === "shareModal") ? setModalShareOpen(true) : (iconRole === "searchBar") ? setSearchBarToggle(true) : null }}

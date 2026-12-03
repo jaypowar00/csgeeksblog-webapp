@@ -7,6 +7,9 @@ import { useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
 import DragonAteAllArticlesSVG from '@/public/dragon_ate_all_articles.svg'
 import Image from "next/image";
+import Link from "next/link";
+import { ArrowBack } from "@mui/icons-material";
+import { AuthorAvatar, PinTagButton } from "@/components/explore/AuthorBits";
 
 function ArticlesByTagsPage({ p_articles = [], tagName }) {
     const [hostUrl, sethostUrl] = useState("https://csgeeksblog.netlify.app")
@@ -35,6 +38,12 @@ function ArticlesByTagsPage({ p_articles = [], tagName }) {
     if (router.fallback) {
         return (<h1>Loading...</h1>)
     }
+
+    // header data: who writes about this tag + which topics appear alongside it
+    const tagAuthors = [...new Set(articles.map(a => a.author).filter(Boolean))]
+    const relatedCounts = {}
+    articles.forEach(a => (a.tags || []).forEach(t => { if (t && t !== tagName) relatedCounts[t] = (relatedCounts[t] || 0) + 1 }))
+    const relatedTags = Object.entries(relatedCounts).sort((a, b) => b[1] - a[1]).slice(0, 8)
 
     const afterHideFilterMenu = async () => {
         setTimeout(() => {
@@ -83,6 +92,41 @@ function ArticlesByTagsPage({ p_articles = [], tagName }) {
             <div className={`main-container ${sidebarMinimize ? 'main-container-minimized' : ''}`}>
                 <section className={`posts-sections ${sidebarMinimize ? 'sidebar-minimized-posts-sections' : ''}`}>
                     <div className="py-8 px-4 mx-auto lg:py-16 lg:px-6">
+                        <header className="mb-10 -mt-2 lg:-mt-8 rounded-2xl border border-gray-700 bg-gradient-to-br from-gray-800 via-gray-800 to-green-900/40 px-6 py-6 sm:px-8 text-left">
+                            <Link href="/posts/tags" className="inline-flex items-center gap-1 text-sm !text-gray-400 hover:!text-white !no-underline">
+                                <ArrowBack fontSize="small" /> All topics
+                            </Link>
+                            <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+                                <h1 className="text-3xl sm:text-4xl font-extrabold text-white break-all"><span className="text-green-600">#</span>{tagName}</h1>
+                                <PinTagButton tag={tagName} />
+                            </div>
+                            <p className="mt-1 text-gray-400">
+                                {articles.length} {articles.length === 1 ? 'article' : 'articles'} by {tagAuthors.length} {tagAuthors.length === 1 ? 'author' : 'authors'}
+                            </p>
+                            {
+                                tagAuthors.length > 0 &&
+                                <div className="mt-4 flex flex-wrap items-center gap-2">
+                                    {tagAuthors.map(name => (
+                                        <Link key={name} href={`/posts/authors/${encodeURIComponent(name)}`} title={`${name}'s profile`}
+                                            className="inline-flex items-center gap-2 rounded-full bg-gray-900/60 py-1 pl-1 pr-3 text-sm !text-gray-200 !no-underline hover:bg-gray-700">
+                                            <AuthorAvatar name={name} size="sm" /> {name}
+                                        </Link>
+                                    ))}
+                                </div>
+                            }
+                            {
+                                relatedTags.length > 0 &&
+                                <div className="mt-4 flex flex-wrap items-center gap-1.5 text-sm">
+                                    <span className="mr-1 text-gray-400">Related:</span>
+                                    {relatedTags.map(([t, n]) => (
+                                        <Link key={t} href={`/tag/${encodeURIComponent(t)}/posts`}
+                                            className="rounded-2xl bg-gray-700 px-2.5 py-0.5 text-xs !text-green-600 !no-underline hover:bg-gray-600">
+                                            {t} <span className="text-gray-400">{n}</span>
+                                        </Link>
+                                    ))}
+                                </div>
+                            }
+                        </header>
                         <span className={`${articles.length > 0 ? `` : `hidden`} flex justify-start max-sm:justify-end -mt-5 min-[1024px]:-mt-8 mb-3`}>
                             <span onClick={() => { (!toggleFilterMenu) ? setToggledFilterMenuClasses(`h-0 !w-0 overflow-hidden opacity-0`) : null; setTimeout(() => setToggleFilterMenu(!toggleFilterMenu), 100); }} className={`group active:ring-1 active:ring-violet-300 active:bg-violet-700 w-fit ${toggleFilterMenu ? 'ring-1 ring-violet-300 bg-violet-700' : 'bg-gray-700'} py-[4px] text-[16px] hover:font-medium px-3 rounded-md cursor-pointer hover:text-[#e3ffdf]`}>
                                 Filter
