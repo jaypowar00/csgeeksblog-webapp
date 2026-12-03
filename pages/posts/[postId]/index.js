@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import Ripples from 'react-ripples'
-import { ReactMarkdown } from "react-markdown/lib/react-markdown";
+import ArticleMarkdown from "@/components/ArticleMarkdown";
 import Head from "next/head";
 import { useEffect, useState } from "react";
 import axios from "axios";
@@ -104,9 +104,9 @@ function ArticlePostDetailPage({ article, profilePhotoUrl }) {
                                     <span className="text-gray-600 text-sm float-right mr-0" style={{ fontSize: "12px" }}>{new Date(article.created).toLocaleString('en-US', { hour12: true })}</span>
                                 </div>
                                 <div className="mt-10">
-                                    <ReactMarkdown components={{ p: 'div' }} className="markdown-area" >
+                                    <ArticleMarkdown>
                                         {article.content}
-                                    </ReactMarkdown>
+                                    </ArticleMarkdown>
                                     <div className="flex justify-between items-center mt-16 mb-2 text-[#6b7280]">
                                         <span className="select-none flex-wrap text-green-600 text-xs font-medium inline-flex items-center px-0.5 py-[1px] rounded">
                                             <span key={0} className="py-[3px] pr-2 text-gray-200 font-bold">

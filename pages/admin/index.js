@@ -2,6 +2,7 @@ import { useGeekContext } from "@/context/ShareModalContext";
 import { getCookie } from "@/util/TokenUtil";
 import Head from "next/head";
 import Link from "next/link";
+import axios from "axios";
 import { useEffect, useState } from "react";
 
 function AdminPage() {
@@ -19,9 +20,14 @@ function AdminPage() {
 
     const logout = (e) => {
         e.preventDefault()
-        console.log(getCookie('token'))
-        if (getCookie('token'))
+        const token = getCookie('token')
+        if (token) {
+            // invalidate the token server-side too (fire and forget)
+            axios.post(`${process.env.NEXT_PUBLIC_CSGEEKS_API}/blog/logout?token=${encodeURIComponent(token)}`).catch(() => { })
+            // older logins stored the cookie under /admin, newer ones under /
             document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;"
+            document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/admin;"
+        }
         if (sessionStorage.getItem('token'))
             sessionStorage.removeItem('token')
         setAdminLoggedIn(false)
@@ -79,7 +85,7 @@ function AdminPage() {
                                                         Publish Article
                                                     </Link>
                                                     <Link className="block w-full focus:outline-none font-medium rounded-lg text-sm px-5 py-2.5 text-center bg-[rgb(46,178,103)] hover:bg-[rgb(106,185,140)] cursor-pointer !no-underline !text-white" href="/admin/articles">
-                                                        Modify Article
+                                                        Manage Articles
                                                     </Link>
                                                     <Link className="block w-full focus:outline-none font-medium rounded-lg text-sm px-5 py-2.5 text-center bg-red-500 hover:bg-red-400 cursor-pointer !no-underline !text-white" href="/admin"
                                                         onClick={logout}>

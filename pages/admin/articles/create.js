@@ -2,16 +2,18 @@ import { useGeekContext } from "@/context/ShareModalContext";
 import Head from "next/head";
 import Link from "next/link";
 import Ripples from 'react-ripples'
-import { ReactMarkdown } from "react-markdown/lib/react-markdown";
-import { useEffect, useRef, useState } from "react";
+import ArticleMarkdown from "@/components/ArticleMarkdown";
+import { MarkdownHelp, MarkdownToolbar, useMarkdownEditor } from "@/components/admin/MarkdownToolbar";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import avatar_dummy from '@/public/avatar_dummy.svg'
-import { Edit, Save } from "@mui/icons-material";
+import { Close, Edit, Visibility } from "@mui/icons-material";
 import axios from "axios";
 import validator from "validator";
 import { TextareaAutosize } from "@mui/base";
 import { getCookie } from "@/util/TokenUtil";
 import { useRouter } from "next/router";
+import toast from "react-hot-toast";
 
 function CreateAdminArticles() {
     const router = useRouter()
@@ -24,12 +26,20 @@ function CreateAdminArticles() {
     const [tagInput, setTagInput] = useState("")
     const [adminPhoto, setAdminPhoto] = useState("")
     const [publishArticleError, setPublishArticleError] = useState(false)
+    const [publishing, setPublishing] = useState(false)
+    const [knownTags, setKnownTags] = useState([])
+    const contentRef = useRef(null)
     const {
         sidebarMinimize, createArticleTitle, setCreateArticleTitle, createArticleDescription,
         setCreateArticleDescription, createArticleContent, setCreateArticleContent,
         createArticleAuthor, setCreateArticleAuthor, createArticleTags, setCreateArticleTags,
         createArticleThumbnail, setCreateArticleThumbnail
     } = useGeekContext()
+    const { apply: applyFormat, onKeyDown: onContentKeyDown } = useMarkdownEditor(contentRef, createArticleContent, setCreateArticleContent)
+    const stats = useMemo(() => {
+        const words = (createArticleContent || "").trim().split(/\s+/).filter(Boolean).length
+        return { words, minutes: Math.max(1, Math.round(words / 200)) }
+    }, [createArticleContent])
     useEffect(() => {
         if (window.location.origin !== hostUrl)
             sethostUrl(window.location.origin)
@@ -40,6 +50,9 @@ function CreateAdminArticles() {
                 if (response.data.author && response.data.author.profile_photo)
                     setAdminPhoto(response.data.author.profile_photo)
             }).catch(err => console.log(err))
+        axios.get(`${process.env.NEXT_PUBLIC_CSGEEKS_API}/blog?get=tags`, { timeout: 60000 })
+            .then(response => { if (Array.isArray(response.data.tags)) setKnownTags(response.data.tags) })
+            .catch(() => { })
     }, [])
     const removeTagOnClick = (e, tag) => {
         e.preventDefault()
@@ -57,19 +70,30 @@ function CreateAdminArticles() {
         }
     }
     const onAddTag = () => {
-        if (/\S/.test(tagInput)) {
+        const tag = tagInput.trim().replace(/,/g, '')
+        if (tag) {
             let tag_list = structuredClone(createArticleTags)
-            if (tag_list.indexOf(tagInput) == -1)
-                tag_list.push(tagInput)
+            if (tag_list.indexOf(tag) == -1)
+                tag_list.push(tag)
             setTagInput("")
             setCreateArticleTags(tag_list)
         }
     }
     const publishArticle = () => {
+        if (publishing) return;
+        if (!/\S/.test(createArticleTitle)) {
+            setPublishArticleError("Article title is required!")
+            return;
+        }
+        if (!/\S/.test(createArticleContent)) {
+            setPublishArticleError("Article content is required!")
+            return;
+        }
         if(createArticleTags.length == 0){
             setPublishArticleError("Add atleast 1 tag for article!")
             return;
         }
+        setPublishArticleError(false)
         let formData = {
             title: createArticleTitle,
             content: createArticleContent,
@@ -78,16 +102,19 @@ function CreateAdminArticles() {
             thumbnail: createArticleThumbnail,
             tags: createArticleTags.join(",")
         }
-        setCreateArticleTags([])
-        setCreateArticleThumbnail("")
-        setCreateArticleTitle("")
-        setCreateArticleContent("")
-        setCreateArticleDescription("")
         let token = getCookie('token')
+        setPublishing(true)
         axios.post(`${process.env.NEXT_PUBLIC_CSGEEKS_API}/blog/create?token=${token}`, formData)
             .then(response => {
                 if (response.data.success) {
-                    router.push('/admin')
+                    // clear the draft only once the article is really published
+                    setCreateArticleTags([])
+                    setCreateArticleThumbnail("")
+                    setCreateArticleTitle("")
+                    setCreateArticleContent("")
+                    setCreateArticleDescription("")
+                    toast.success("Article published!")
+                    router.push('/admin/articles')
                 } else {
                     if (response.data.result)
                         setPublishArticleError(response.data.result)
@@ -96,7 +123,7 @@ function CreateAdminArticles() {
                 }
             }).catch(err => {
                 setPublishArticleError(err.message)
-            })
+            }).finally(() => setPublishing(false))
     }
     return (
         <>
@@ -139,7 +166,7 @@ function CreateAdminArticles() {
                                                     <div className="w-full absolute top-0 left-0">
                                                         <button className="bg-green-400 hover:bg-green-600 text-white float-right hover:text-black rounded-md px-2 py-2 mt-0.5 select-none" onClick={() => { setEditTitle(!editTitle) }}>Apply</button>
                                                         <div className="overflow-hidden pr-2">
-                                                            <input value={createArticleTitle} onChange={e => setCreateArticleTitle(e.target.value)} className="text-[1.6em] font-bold px-2 py-0.5 w-full rounded-sm bg-gray-600 select-none" type="url" placeholder="article title" autoFocus/>
+                                                            <input value={createArticleTitle} onChange={e => setCreateArticleTitle(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Escape') setEditTitle(false) }} className="text-[1.6em] font-bold px-2 py-0.5 w-full rounded-sm bg-gray-600 select-none" type="text" placeholder="article title" autoFocus/>
                                                         </div>
                                                     </div>
                                                 </>
@@ -168,12 +195,12 @@ function CreateAdminArticles() {
                                             <div className="w-full absolute top-0 left-0 p-2">
                                                 <button className="bg-green-400 hover:bg-green-600 text-white float-right hover:text-black rounded-md px-2 py-0.5 select-none" onClick={() => { onApplyThumbnailUrl() }}>Apply</button>
                                                 <div className="overflow-hidden pr-2">
-                                                    <input value={thumbnailImageInput} onChange={e => setThumbnailImageInput(e.target.value)} className="px-2 py-0.5 w-full rounded-sm !text-black select-none" type="url" placeholder="thumbnail url" />
+                                                    <input value={thumbnailImageInput} onChange={e => setThumbnailImageInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') onApplyThumbnailUrl(); if (e.key === 'Escape') setEditImage(false) }} className="px-2 py-0.5 w-full rounded-sm !text-black select-none" type="url" placeholder="thumbnail url (leave empty for default)" autoFocus />
                                                 </div>
                                             </div>
                                             :
                                             <span className="absolute top-2 right-2 p-2 max-sm:px-1.5 max-sm:py-0.5 bg-green-600 hover:bg-green-400 hover:text-black cursor-pointer transition-all duration-300 drop-shadow-lg rounded-full text-white font-bold"
-                                                onClick={() => setEditImage(!editImage)}>
+                                                onClick={() => { setThumbnailImageInput(createArticleThumbnail || ""); setEditImage(!editImage) }}>
                                                 <Edit className="max-sm:text-[16px]" />
                                             </span>
 
@@ -194,18 +221,25 @@ function CreateAdminArticles() {
                                     {
                                         editContent ?
                                             <div className="relative">
-                                                <TextareaAutosize autoFocus className="w-full bg-gray-700 rounded-md p-3" minRows={20} placeholder="Enter article content here..." value={createArticleContent} onChange={e => setCreateArticleContent(e.target.value)} />
-                                                <span className="absolute top-2 right-2 p-2 max-sm:px-1.5 max-sm:py-0.5 bg-green-600 hover:bg-green-400 hover:text-black cursor-pointer transition-all duration-300 drop-shadow-lg rounded-full text-white font-bold"
+                                                <MarkdownToolbar apply={applyFormat} />
+                                                <TextareaAutosize ref={contentRef} autoFocus className="w-full bg-gray-700 rounded-b-md border border-gray-600 p-3 pr-14 font-mono text-sm leading-relaxed focus:outline-none focus:border-green-600" minRows={20} placeholder="Write your article in markdown... (toolbar above, Ctrl+B / Ctrl+I / Ctrl+K)" value={createArticleContent} onChange={e => setCreateArticleContent(e.target.value)} onKeyDown={onContentKeyDown} />
+                                                <span title="Preview" className="absolute top-12 right-2 p-2 max-sm:px-1.5 max-sm:py-0.5 bg-green-600 hover:bg-green-400 hover:text-black cursor-pointer transition-all duration-300 drop-shadow-lg rounded-full text-white font-bold"
                                                     onClick={() => setEditContent(!editContent)}>
-                                                    <Save className="max-sm:text-[16px]" />
+                                                    <Visibility className="max-sm:text-[16px]" />
                                                 </span>
+                                                <div className="flex flex-wrap justify-between gap-2 text-xs text-gray-400">
+                                                    <MarkdownHelp />
+                                                    <span className="mt-2">{stats.words} words &middot; ~{stats.minutes} min read</span>
+                                                </div>
                                             </div>
                                             :
                                             <div className="relative">
-                                                <ReactMarkdown components={{ p: 'div' }} className="markdown-area">
-                                                    {createArticleContent && /\S/.test(String(createArticleContent)) ? createArticleContent : "&nbsp;"}
-                                                </ReactMarkdown>
-                                                <span className="absolute top-2 right-2 p-2 max-sm:px-1.5 max-sm:py-0.5 bg-green-600 hover:bg-green-400 hover:text-black cursor-pointer transition-all duration-300 drop-shadow-lg rounded-full text-white font-bold"
+                                                {
+                                                    createArticleContent && /\S/.test(String(createArticleContent)) ?
+                                                        <ArticleMarkdown>{createArticleContent}</ArticleMarkdown>
+                                                        : <div className="min-h-[200px] rounded-md border border-dashed border-gray-600 flex items-center justify-center text-gray-400 cursor-pointer" onClick={() => setEditContent(true)}>Click the pencil to start writing your article...</div>
+                                                }
+                                                <span title="Edit content" className="absolute top-2 right-2 p-2 max-sm:px-1.5 max-sm:py-0.5 bg-green-600 hover:bg-green-400 hover:text-black cursor-pointer transition-all duration-300 drop-shadow-lg rounded-full text-white font-bold"
                                                     onClick={() => setEditContent(!editContent)}>
                                                     <Edit className="max-sm:text-[16px]" />
                                                 </span>
@@ -217,8 +251,12 @@ function CreateAdminArticles() {
                                                 Tags:
                                             </span>
                                             {createArticleTags.map(tag => (
-                                                <span key={tag} className="py-[3px] px-2 mr-2 my-2 bg-gray-700 rounded-2xl hover:cursor-pointer hover:bg-gray-400">
-                                                    <Link className="!text-green-600 hover:!no-underline" href={`/tag/${tag}/posts`} onClick={e => removeTagOnClick(e, tag)}>{tag}</Link>
+                                                <span key={tag} className="inline-flex items-center gap-1 py-[3px] pl-2 pr-1 mr-2 my-2 bg-gray-700 rounded-2xl">
+                                                    <span className="!text-green-600">{tag}</span>
+                                                    <button type="button" title={`Remove "${tag}"`} aria-label={`Remove tag ${tag}`} onClick={e => removeTagOnClick(e, tag)}
+                                                        className="rounded-full p-0.5 text-gray-400 hover:text-white hover:bg-gray-600">
+                                                        <Close sx={{ fontSize: 12 }} />
+                                                    </button>
                                                 </span>
                                             ))}
                                         </span>
@@ -226,15 +264,18 @@ function CreateAdminArticles() {
                                     <div className="w-full p-2">
                                         <button className="select-none bg-green-400 hover:bg-green-600 text-white float-right hover:text-black rounded-md px-2 py-0.5" onClick={() => { onAddTag() }}>Add</button>
                                         <div className="overflow-hidden pr-2">
-                                            <input value={tagInput} onChange={e => setTagInput(e.target.value)} className="select-none px-2 py-0.5 w-full rounded-sm bg-gray-600" type="text" placeholder="Enter tag" />
+                                            <input value={tagInput} onChange={e => setTagInput(e.target.value)} list="known-tags" onKeyDown={e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); onAddTag() } }} className="select-none px-2 py-0.5 w-full rounded-sm bg-gray-600" type="text" placeholder="Enter tag and press Enter" />
+                                            <datalist id="known-tags">
+                                                {knownTags.filter(t => createArticleTags.indexOf(t) == -1).map(t => <option key={t} value={t} />)}
+                                            </datalist>
                                         </div>
                                     </div>
                                     <hr className="my-6 sm:mx-auto border-gray-700 lg:my-8" />
-                                    <span>Article Description: <span className="text-sm text-gray-400">&#40; {createArticleDescription.length}/300 characters &#41;</span></span>
+                                    <span>Article Description: <span className="text-sm text-gray-400">&#40; {createArticleDescription.length}/300 characters; leave empty to use the start of the content &#41;</span></span>
                                     <TextareaAutosize className="w-full !h-[100px] bg-gray-600 rounded" maxLength={300} style={{ resize: "none" }} value={createArticleDescription} onChange={e => setCreateArticleDescription(e.target.value)} />
-                                    <button className="select-none w-full block mt-2 p-3 bg-green-600 hover:bg-green-400 text-white hover:text-black rounded"
-                                        onClick={publishArticle}>
-                                        Publish
+                                    <button className="select-none w-full block mt-2 p-3 bg-green-600 hover:bg-green-400 text-white hover:text-black rounded disabled:opacity-60 disabled:cursor-wait"
+                                        onClick={publishArticle} disabled={publishing}>
+                                        {publishing ? 'Publishing...' : 'Publish'}
                                     </button>
                                     {
                                         publishArticleError ?

@@ -285,11 +285,65 @@
         list-style-position: inside; 
         margin-left: 15px; 
     }
-    .markdown-area ol ol, ul ol { 
-        list-style-type: lower-latin; 
-        list-style-position: inside; 
-        margin-left: 15px; 
+    .markdown-area ol ol, ul ol {
+        list-style-type: lower-latin;
+        list-style-position: inside;
+        margin-left: 15px;
     }
+    /* ---- rich article content (see components/ArticleMarkdown.js) ---- */
+    .markdown-area { @apply text-gray-300 leading-relaxed break-words; }
+    .markdown-area h1, .markdown-area h2, .markdown-area h3,
+    .markdown-area h4, .markdown-area h5, .markdown-area h6 { @apply text-white leading-tight; }
+    .markdown-area h1, .markdown-area h2 { @apply pb-1 border-b border-gray-700; }
+    .markdown-area .md-p { @apply my-4; }
+    .markdown-area ul, .markdown-area ol { @apply my-4; }
+    .markdown-area li { @apply my-1; }
+    .markdown-area li > .md-p { @apply inline my-0; }
+    .markdown-area li.task-list-item { @apply list-none; }
+    .markdown-area li.task-list-item input { @apply mr-2 align-middle accent-green-600; }
+    .markdown-area a { @apply text-green-600 underline underline-offset-2 hover:text-green-400; }
+    .markdown-area strong { @apply text-white font-bold; }
+    .markdown-area em { @apply italic; }
+    .markdown-area del, .markdown-area s { @apply line-through opacity-70; }
+    .markdown-area u { @apply underline; }
+    .markdown-area mark { @apply bg-yellow-300 text-black px-1 rounded-sm; }
+    .markdown-area sub { @apply align-sub text-xs; }
+    .markdown-area sup { @apply align-super text-xs; }
+    .markdown-area small { @apply text-sm text-gray-400; }
+    .markdown-area kbd { @apply font-mono text-xs px-1.5 py-0.5 rounded border border-gray-600 bg-gray-700 text-white shadow; }
+    .markdown-area blockquote { @apply my-4 pl-4 border-l-4 border-green-600 text-gray-400 italic; }
+    .markdown-area hr { @apply my-8 border-gray-700; }
+    .markdown-area code { @apply font-mono text-[0.9em] px-1.5 py-0.5 rounded bg-gray-800 text-green-400; }
+    .markdown-area pre { @apply my-4 p-4 rounded-lg bg-[#1a1b1e] border border-gray-700 overflow-x-auto text-sm leading-normal; }
+    .markdown-area pre code { @apply p-0 bg-transparent text-gray-200; }
+    .markdown-area img { @apply inline-block max-w-full h-auto rounded-md my-2; }
+    .markdown-area img[align="right"] { @apply float-right ml-4; }
+    .markdown-area img[align="left"] { @apply float-left mr-4; }
+    .markdown-area [align="center"], .markdown-area .md-center { @apply text-center; }
+    .markdown-area figure { @apply my-6 text-center; }
+    .markdown-area figcaption { @apply mt-2 text-sm text-gray-400 italic; }
+    .markdown-area .md-table-wrap { @apply my-4 overflow-x-auto; }
+    .markdown-area table { @apply w-full border-collapse text-sm; }
+    .markdown-area th { @apply text-left font-semibold text-white bg-gray-800; }
+    .markdown-area th, .markdown-area td { @apply border border-gray-700 px-3 py-2; }
+    .markdown-area tr:nth-child(even) td { @apply bg-gray-800/40; }
+    .markdown-area details { @apply my-4 rounded-lg border border-gray-700 bg-gray-800 px-4 py-2; }
+    .markdown-area summary { @apply cursor-pointer font-semibold text-white; }
+    .markdown-area details[open] summary { @apply mb-2; }
+    .markdown-area .md-embed { @apply relative my-6 w-full overflow-hidden rounded-lg bg-black aspect-video; }
+    .markdown-area .md-embed iframe { @apply absolute inset-0 w-full h-full border-0; }
+    .markdown-area .md-video { @apply my-6 w-full rounded-lg bg-black; }
+    .markdown-area .md-audio { @apply my-4 w-full; }
+    .markdown-area .md-blocked { @apply my-4 rounded-md border border-dashed border-gray-600 p-3 text-sm text-gray-400; }
+    .markdown-area .md-callout { @apply my-5 rounded-lg border-l-4 px-4 py-3 bg-gray-800; }
+    .markdown-area .md-callout .md-p:first-child { @apply mt-1; }
+    .markdown-area .md-callout .md-p:last-child { @apply mb-0; }
+    .markdown-area .md-callout-title { @apply font-semibold text-white; }
+    .markdown-area .md-callout-info { @apply border-blue-500; }
+    .markdown-area .md-callout-tip { @apply border-green-600; }
+    .markdown-area .md-callout-warning { @apply border-yellow-500; }
+    .markdown-area .md-callout-danger { @apply border-red-500; }
+    .markdown-area .md-callout-note { @apply border-gray-400; }
 }
 @keyframes bg-anim-1 {
     0% {

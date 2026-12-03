@@ -37,7 +37,8 @@ function AdminPage() {
                 if (response.data.success) {
                     setCreateArticleAuthor(response.data.author)
                     setAdminLoggedIn(true)
-                    document.cookie = `token=${response.data.token}`
+                    // path=/ so the token is visible site-wide; expires with the backend JWT (1 day)
+                    document.cookie = `token=${response.data.token}; path=/; max-age=86400; SameSite=Lax`
                     setAdminLoginStatusLoading(false)
                     router.push('/admin')
                 } else {
